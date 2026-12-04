@@ -6,4 +6,4 @@ data class Review (
     var reviewScore: Double,
     var reviewDetails: String,
     var reviewDate: String
-        )
+)
