@@ -12,6 +12,7 @@ import android.widget.ImageButton
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.LinearSnapHelper
 import androidx.recyclerview.widget.RecyclerView
@@ -20,9 +21,8 @@ import com.HomeStudio.QualityFPV.adapters.DescriptionImageAdapter
 import com.HomeStudio.QualityFPV.adapters.DetailImageAdapter
 import com.HomeStudio.QualityFPV.data.product.Product
 import com.google.android.material.floatingactionbutton.FloatingActionButton
-import kotlinx.android.synthetic.main.fragment_overview.*
-import org.jetbrains.anko.doAsync
-import org.jetbrains.anko.uiThread
+import com.HomeStudio.QualityFPV.util.withIoOrNull
+import kotlinx.coroutines.launch
 import org.jsoup.Jsoup
 import org.jsoup.select.Elements
 
@@ -31,6 +31,13 @@ class OverviewFragment: Fragment() {
 
     private lateinit var product: Product
     var isIntent = false
+
+    // Data scraped from the product page
+    private class ProductPageDetails(
+        val details: String,
+        val images: MutableList<String>,
+        val descriptionImages: MutableList<String>
+    )
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -70,178 +77,183 @@ class OverviewFragment: Fragment() {
             goToUrl(product.url)
         }
 
-        doAsync {
+        viewLifecycleOwner.lifecycleScope.launch {
 
-            lateinit var detailImages: Elements
-            val imgList = mutableListOf<String>()
-            val descriptionImages = mutableListOf<String>()
-            lateinit var htmlDetails: String
+            // Scrape the product page off the main thread
+            val scraped = withIoOrNull { scrapeProductPage() } ?: return@launch
 
-            val doc = Jsoup.connect(product.url).get()
+            // Set description, description images, and product images to recycler views
+            productName.text = product.name
+            if (scraped.details.isEmpty())
+                productDetails.text = "No Description"
+            else
+                productDetails.text = scraped.details
 
-            // Scrape product page by website
-            when(product.website) {
+            val detailImageRecyclerViewAdapter = DescriptionImageAdapter(scraped.descriptionImages)
+            val detailImageLinearLayoutManager = LinearLayoutManager(
+                activity,
+                LinearLayoutManager.VERTICAL,
+                false
+            )
+            prodDescImages.adapter = detailImageRecyclerViewAdapter
+            prodDescImages.layoutManager = detailImageLinearLayoutManager
 
-                "Pyro Drone" -> {
+            //Setup RecyclerView
+            val detailRecyclerViewAdapter = DetailImageAdapter(scraped.images)
+            val detailLinearLayoutManager = LinearLayoutManager(
+                activity,
+                LinearLayoutManager.HORIZONTAL,
+                false
+            )
+            images.layoutManager = detailLinearLayoutManager
+            images.adapter = detailRecyclerViewAdapter
+            LinearSnapHelper().attachToRecyclerView(images)
 
-                    val all = doc.getElementsByClass("product-description")[0].select("p, li, h2, h3")
+            // Logic to show and hide side arrows of images from recycler view of item
+            images.addOnScrollListener(object : RecyclerView.OnScrollListener() {
 
-                    // Get description of product
-                    htmlDetails = parseDetails(all)
-                    if (all.isEmpty()) {
-                        val newAll = doc.getElementsByClass("product-description")[0].html()
-
-                        htmlDetails = Html.fromHtml(newAll).toString()
-                    }
-
-                    // Get images in the description of the product
-                    val descripImages = doc.getElementById("tab1").getElementsByTag("img")
-                    for (image in descripImages)
-                        descriptionImages.add(image.attr("src").toString())
-
-                    // Get product images
-                    detailImages = doc.getElementsByClass("text-link")
-                    for (img in detailImages)
-                        imgList.add("https:${img.attr("href")}")
-
-                    if (imgList.isEmpty()) {
-                        detailImages = doc.getElementsByClass("prod-large-img")
-                        for (img in detailImages)
-                            imgList.add("https:${img.getElementsByTag("img").attr("src")}")
-                    }
-                }
-
-                "GetFpv" -> {
-
-                    // Get description of product
-                    val all = doc.getElementsByClass("std")[1].select("p, li, h2, h3")
-                    htmlDetails = parseDetails(all)
-
-                    // Get images in the description of the product
-                    val descripImages = doc.getElementById("collateral-tabs").getElementsByTag("img")
-                    for (image in descripImages) {
-                        descriptionImages.add(image.attr("src").toString())
-                    }
-
-                    // Get images of product
-                    detailImages = doc.getElementsByClass("thumb-link")
-                    for (img in detailImages)
-                        imgList.add(img.attr("href"))
-                }
-
-                "RaceDayQuads" -> {
-
-                    // Get description of product
-                    val all = doc.getElementById("tabs-2").select("p, span, li, h3, h2")
-                    htmlDetails = parseDetails(all)
-
-                    // Get images in the description of the product
-                    val descripImages = doc.getElementById("tabs-2").getElementsByTag("img")
-                    for (image in descripImages) {
-                        descriptionImages.add(image.attr("src").toString())
-                    }
-
-                    // Get images of product
-                    val detailIm = doc.getElementsByClass("product-gallery--thumbnail-trigger")
-                    for (img in detailIm) {
-                        imgList.add(
-                            "https:${img.getElementsByTag("img").attr("src")}".replace(
-                                "47x47",
-                                "992x992"
-                            )
-                        )
-                    }
-                }
-            }
-
-
-            uiThread {
-
-                // Set description, description images, and product images to recycler views
-                productName.text = product.name
-                if (htmlDetails.isEmpty())
-                    productDetails.text = "No Description"
-                else
-                    productDetails.text = htmlDetails
-
-                val detailImageRecyclerViewAdapter = DescriptionImageAdapter(descriptionImages)
-                val detailImageLinearLayoutManager = LinearLayoutManager(
-                    activity,
-                    LinearLayoutManager.VERTICAL,
-                    false
-                )
-                prodDescImages.adapter = detailImageRecyclerViewAdapter
-                prodDescImages.layoutManager = detailImageLinearLayoutManager
-
-                //Setup RecyclerView
-                val detailRecyclerViewAdapter = DetailImageAdapter(imgList)
-                val detailLinearLayoutManager = LinearLayoutManager(
-                    activity,
-                    LinearLayoutManager.HORIZONTAL,
-                    false
-                )
-                images.layoutManager = detailLinearLayoutManager
-                images.adapter = detailRecyclerViewAdapter
-                LinearSnapHelper().attachToRecyclerView(detail_product_images)
-
-                // Logic to show and hide side arrows of images from recycler view of item
-                images.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-
-                    override fun onScrollStateChanged(
-                        recyclerView: RecyclerView,
-                        newState: Int
-                    ) {
-                        super.onScrollStateChanged(recyclerView, newState)
-                        if (newState == RecyclerView.SCROLL_STATE_IDLE && detailLinearLayoutManager.findFirstVisibleItemPosition() == detailRecyclerViewAdapter.itemCount - 1) {
-                            nextButton.visibility = View.GONE
-                        } else if (newState == RecyclerView.SCROLL_STATE_IDLE && detailLinearLayoutManager.findFirstVisibleItemPosition() == 0) {
-                            prevButton.visibility = View.GONE
-
-                        } else if (newState == RecyclerView.SCROLL_STATE_SETTLING && detailLinearLayoutManager.itemCount != 1) {
-                            prevButton.visibility = View.VISIBLE
-                            nextButton.visibility = View.VISIBLE
-                        }
-                    }
-                })
-
-                // Previous button for images of item recycler view logic
-                prevButton.setOnClickListener {
-                    if (detailLinearLayoutManager.findFirstVisibleItemPosition() != 1) {
-                        images.scrollToPosition(detailLinearLayoutManager.findFirstVisibleItemPosition() - 1)
-                        prevButton.visibility = View.VISIBLE
-                        nextButton.visibility = View.VISIBLE
-                    } else {
-                        prevButton.visibility = View.GONE
-                        nextButton.visibility = View.VISIBLE
-                        images.scrollToPosition(detailLinearLayoutManager.findFirstVisibleItemPosition() - 1)
-                    }
-                }
-
-                // Next button for images of item recycler view logic
-                nextButton.setOnClickListener {
-                    if (detailLinearLayoutManager.findFirstVisibleItemPosition() != detailRecyclerViewAdapter.itemCount - 2) {
-                        images.scrollToPosition(detailLinearLayoutManager.findFirstVisibleItemPosition() + 1)
-                        nextButton.visibility = View.VISIBLE
-                        prevButton.visibility = View.VISIBLE
-                    } else {
+                override fun onScrollStateChanged(
+                    recyclerView: RecyclerView,
+                    newState: Int
+                ) {
+                    super.onScrollStateChanged(recyclerView, newState)
+                    if (newState == RecyclerView.SCROLL_STATE_IDLE && detailLinearLayoutManager.findFirstVisibleItemPosition() == detailRecyclerViewAdapter.itemCount - 1) {
                         nextButton.visibility = View.GONE
+                    } else if (newState == RecyclerView.SCROLL_STATE_IDLE && detailLinearLayoutManager.findFirstVisibleItemPosition() == 0) {
+                        prevButton.visibility = View.GONE
+
+                    } else if (newState == RecyclerView.SCROLL_STATE_SETTLING && detailLinearLayoutManager.itemCount != 1) {
                         prevButton.visibility = View.VISIBLE
-                        images.scrollToPosition(detailLinearLayoutManager.findFirstVisibleItemPosition() + 1)
+                        nextButton.visibility = View.VISIBLE
                     }
                 }
+            })
 
-                if (detailRecyclerViewAdapter.itemCount != 1) {
+            // Previous button for images of item recycler view logic
+            prevButton.setOnClickListener {
+                if (detailLinearLayoutManager.findFirstVisibleItemPosition() != 1) {
+                    images.scrollToPosition(detailLinearLayoutManager.findFirstVisibleItemPosition() - 1)
+                    prevButton.visibility = View.VISIBLE
                     nextButton.visibility = View.VISIBLE
+                } else {
+                    prevButton.visibility = View.GONE
+                    nextButton.visibility = View.VISIBLE
+                    images.scrollToPosition(detailLinearLayoutManager.findFirstVisibleItemPosition() - 1)
                 }
-
-                productName.visibility = View.VISIBLE
-                productDetails.visibility = View.VISIBLE
-                progressBar.visibility = View.GONE
-                fab.visibility = View.VISIBLE
             }
+
+            // Next button for images of item recycler view logic
+            nextButton.setOnClickListener {
+                if (detailLinearLayoutManager.findFirstVisibleItemPosition() != detailRecyclerViewAdapter.itemCount - 2) {
+                    images.scrollToPosition(detailLinearLayoutManager.findFirstVisibleItemPosition() + 1)
+                    nextButton.visibility = View.VISIBLE
+                    prevButton.visibility = View.VISIBLE
+                } else {
+                    nextButton.visibility = View.GONE
+                    prevButton.visibility = View.VISIBLE
+                    images.scrollToPosition(detailLinearLayoutManager.findFirstVisibleItemPosition() + 1)
+                }
+            }
+
+            if (detailRecyclerViewAdapter.itemCount != 1) {
+                nextButton.visibility = View.VISIBLE
+            }
+
+            productName.visibility = View.VISIBLE
+            productDetails.visibility = View.VISIBLE
+            progressBar.visibility = View.GONE
+            fab.visibility = View.VISIBLE
         }
 
         return root
+    }
+
+
+    // Blocking network call: downloads the product page and scrapes its description and images by website
+    private fun scrapeProductPage(): ProductPageDetails {
+
+        lateinit var detailImages: Elements
+        val imgList = mutableListOf<String>()
+        val descriptionImages = mutableListOf<String>()
+        var htmlDetails = ""
+
+        val doc = Jsoup.connect(product.url).get()
+
+        when(product.website) {
+
+            "Pyro Drone" -> {
+
+                val all = doc.getElementsByClass("product-description")[0].select("p, li, h2, h3")
+
+                // Get description of product
+                htmlDetails = parseDetails(all)
+                if (all.isEmpty()) {
+                    val newAll = doc.getElementsByClass("product-description")[0].html()
+
+                    htmlDetails = Html.fromHtml(newAll).toString()
+                }
+
+                // Get images in the description of the product
+                val descripImages = doc.getElementById("tab1").getElementsByTag("img")
+                for (image in descripImages)
+                    descriptionImages.add(image.attr("src").toString())
+
+                // Get product images
+                detailImages = doc.getElementsByClass("text-link")
+                for (img in detailImages)
+                    imgList.add("https:${img.attr("href")}")
+
+                if (imgList.isEmpty()) {
+                    detailImages = doc.getElementsByClass("prod-large-img")
+                    for (img in detailImages)
+                        imgList.add("https:${img.getElementsByTag("img").attr("src")}")
+                }
+            }
+
+            "GetFpv" -> {
+
+                // Get description of product
+                val all = doc.getElementsByClass("std")[1].select("p, li, h2, h3")
+                htmlDetails = parseDetails(all)
+
+                // Get images in the description of the product
+                val descripImages = doc.getElementById("collateral-tabs").getElementsByTag("img")
+                for (image in descripImages) {
+                    descriptionImages.add(image.attr("src").toString())
+                }
+
+                // Get images of product
+                detailImages = doc.getElementsByClass("thumb-link")
+                for (img in detailImages)
+                    imgList.add(img.attr("href"))
+            }
+
+            "RaceDayQuads" -> {
+
+                // Get description of product
+                val all = doc.getElementById("tabs-2").select("p, span, li, h3, h2")
+                htmlDetails = parseDetails(all)
+
+                // Get images in the description of the product
+                val descripImages = doc.getElementById("tabs-2").getElementsByTag("img")
+                for (image in descripImages) {
+                    descriptionImages.add(image.attr("src").toString())
+                }
+
+                // Get images of product
+                val detailIm = doc.getElementsByClass("product-gallery--thumbnail-trigger")
+                for (img in detailIm) {
+                    imgList.add(
+                        "https:${img.getElementsByTag("img").attr("src")}".replace(
+                            "47x47",
+                            "992x992"
+                        )
+                    )
+                }
+            }
+        }
+
+        return ProductPageDetails(htmlDetails, imgList, descriptionImages)
     }
 
 

@@ -8,7 +8,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.HomeStudio.QualityFPV.R
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
-import kotlinx.android.synthetic.main.adapter_product_videos.view.*
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
 
 class VideoAdapter(private val videoList: MutableList<String>) :
     RecyclerView.Adapter<VideoAdapter.ViewHolder>() {
@@ -25,7 +25,7 @@ class VideoAdapter(private val videoList: MutableList<String>) :
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val currentItem = videoList[position]
-        val yTPlayer = holder.itemView.product_video
+        val yTPlayer = holder.itemView.findViewById<YouTubePlayerView>(R.id.product_video)
 
         // Add youtube video URI to youtube player object to load and display video
         yTPlayer.addYouTubePlayerListener(object : AbstractYouTubePlayerListener() {

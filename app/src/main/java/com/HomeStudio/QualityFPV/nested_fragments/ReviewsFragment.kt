@@ -17,14 +17,15 @@ import android.webkit.WebViewClient
 import androidx.annotation.RequiresApi
 import androidx.cardview.widget.CardView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.HomeStudio.QualityFPV.R
 import com.HomeStudio.QualityFPV.adapters.ReviewAdapter
 import com.HomeStudio.QualityFPV.data.product.Product
 import com.HomeStudio.QualityFPV.data.Review
-import org.jetbrains.anko.doAsync
-import org.jetbrains.anko.uiThread
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.jsoup.Jsoup
 import org.jsoup.select.Elements
 
@@ -36,7 +37,12 @@ open class ReviewsFragment: Fragment() {
 
 
     // Scrape javascript html of product page since reviews are loaded onto page through javascript
-    private inner class JSHtmlInterface(context: Context, val recyclerView: RecyclerView, val progressCard: CardView) {
+    private inner class JSHtmlInterface(
+        context: Context,
+        val recyclerView: RecyclerView,
+        val progressCard: CardView,
+        val uiScope: CoroutineScope
+    ) {
         @JavascriptInterface
         fun showHTML(html: String) {
 
@@ -68,22 +74,20 @@ open class ReviewsFragment: Fragment() {
                 reviewList.add(newReview)
             }
 
-            // Load and display recycler view items with list of reviews scraped
-            doAsync {
-                if (activity != null) {
-                    uiThread {
-                        val reviewRecyclerViewAdapter = ReviewAdapter(reviewList)
-                        val reviewLinearLayoutManager = LinearLayoutManager(
-                            activity,
-                            LinearLayoutManager.VERTICAL,
-                            false
-                        )
+            // Load and display recycler view items with list of reviews scraped.
+            // showHTML runs on the WebView's JavaScript thread, so switch to the main thread for UI work;
+            // the scope is tied to the view's lifecycle so nothing runs after the view is destroyed
+            uiScope.launch {
+                val reviewRecyclerViewAdapter = ReviewAdapter(reviewList)
+                val reviewLinearLayoutManager = LinearLayoutManager(
+                    activity,
+                    LinearLayoutManager.VERTICAL,
+                    false
+                )
 
-                        recyclerView.layoutManager = reviewLinearLayoutManager
-                        recyclerView.adapter = reviewRecyclerViewAdapter
-                        progressCard.visibility = View.GONE
-                    }
-                }
+                recyclerView.layoutManager = reviewLinearLayoutManager
+                recyclerView.adapter = reviewRecyclerViewAdapter
+                progressCard.visibility = View.GONE
             }
         }
     }
@@ -130,7 +134,7 @@ open class ReviewsFragment: Fragment() {
             settings.setSupportZoom(false)
         }
 
-        val jInterface = JSHtmlInterface(requireContext(), recyclerView, progress)
+        val jInterface = JSHtmlInterface(requireContext(), recyclerView, progress, viewLifecycleOwner.lifecycleScope)
         browser.addJavascriptInterface(jInterface, "HtmlViewer")
 
         browser.webViewClient = object: WebViewClient() {

@@ -13,7 +13,7 @@ of if you know what's the best buy.
 * [Room](https://developer.android.com/jetpack/androidx/releases/room) - Stores all product data into local device database
 * [Live Data](https://developer.android.com/topic/libraries/architecture/livedata) - Handles observable data
 * [View Model](https://developer.android.com/topic/libraries/architecture/viewmodel) - Handles data surviving orientation changes
-* [Anko Coroutines](https://github.com/Kotlin/anko) - Handles asynchronous network calls
+* [Kotlin Coroutines](https://kotlinlang.org/docs/coroutines-overview.html) - Handles asynchronous network calls
 * [Glide](https://github.com/bumptech/glide) - Handles loading and displaying images
 * [Android YouTube Player](https://github.com/PierfrancescoSoffritti/android-youtube-player) - Handles loading and displaying youtube videos in player objects
 * [YouTube API](https://developers.google.com/youtube/v3) - Handles searches for youtube videos

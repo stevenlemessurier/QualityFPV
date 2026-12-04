@@ -12,14 +12,15 @@ import android.webkit.WebView
 import androidx.annotation.RequiresApi
 import androidx.cardview.widget.CardView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.HomeStudio.QualityFPV.MainActivity
 import com.HomeStudio.QualityFPV.R
 import com.HomeStudio.QualityFPV.adapters.VideoAdapter
 import com.HomeStudio.QualityFPV.data.product.Product
-import org.jetbrains.anko.doAsync
-import org.jetbrains.anko.uiThread
+import com.HomeStudio.QualityFPV.util.withIoOrNull
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import org.jsoup.Jsoup
 
@@ -64,41 +65,40 @@ class VideoFragment: Fragment() {
             " ",
             "+"
         )+"&type=video&key="+apiKey
-        val videoList = mutableListOf<String>()
+        viewLifecycleOwner.lifecycleScope.launch {
+            // Parse response from api to get video IDs
+            val videoList = withIoOrNull {
+                val doc = Jsoup.connect(urlName).ignoreContentType(true).get()
 
-        // Parse response from api to get video IDs
-        doAsync {
-            val doc = Jsoup.connect(urlName).ignoreContentType(true).get()
+                val jsonOuter = JSONObject(doc.toString().replace("<html>", "")
+                    .replace("<head>", "")
+                    .replace("</head>", "")
+                    .replace("<body>", "")
+                    .replace("</body>", "")
+                    .replace("</html", "")
+                    .replace(">", ""))
 
-            val jsonOuter = JSONObject(doc.toString().replace("<html>", "")
-                .replace("<head>", "")
-                .replace("</head>", "")
-                .replace("<body>", "")
-                .replace("</body>", "")
-                .replace("</html", "")
-                .replace(">", ""))
+                val itemsArray = jsonOuter.getJSONArray("items")
 
-            val itemsArray = jsonOuter.getJSONArray("items")
-
-            for (jsonIndex in 0 until itemsArray.length()){
-                val idObject = itemsArray.getJSONObject(jsonIndex).getJSONObject("id")
-                val videoId = idObject.getString("videoId")
-                videoList.add(videoId)
-            }
+                val ids = mutableListOf<String>()
+                for (jsonIndex in 0 until itemsArray.length()){
+                    val idObject = itemsArray.getJSONObject(jsonIndex).getJSONObject("id")
+                    ids.add(idObject.getString("videoId"))
+                }
+                ids
+            } ?: return@launch
 
             // Pass video IDs to create youtube video objects and display in recycler view
-            uiThread {
-                val videoRecyclerViewAdapter = VideoAdapter(videoList)
-                val videoLinearLayoutManager = LinearLayoutManager(
-                    activity,
-                    LinearLayoutManager.VERTICAL,
-                    false
-                )
-                recyclerView.layoutManager = videoLinearLayoutManager
-                recyclerView.adapter = videoRecyclerViewAdapter
+            val videoRecyclerViewAdapter = VideoAdapter(videoList)
+            val videoLinearLayoutManager = LinearLayoutManager(
+                activity,
+                LinearLayoutManager.VERTICAL,
+                false
+            )
+            recyclerView.layoutManager = videoLinearLayoutManager
+            recyclerView.adapter = videoRecyclerViewAdapter
 
-                progress.visibility = View.GONE
-            }
+            progress.visibility = View.GONE
         }
 
         return root

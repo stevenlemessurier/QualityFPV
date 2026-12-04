@@ -3,10 +3,10 @@ package com.HomeStudio.QualityFPV.adapters
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import androidx.recyclerview.widget.RecyclerView
 import com.HomeStudio.QualityFPV.R
 import com.bumptech.glide.Glide
-import kotlinx.android.synthetic.main.adapter_description_images.view.*
 
 // This class is the adapter for the recyclerview that displays the images of an item while being viewed
 class DescriptionImageAdapter(private val imageList: MutableList<String>) :
@@ -21,7 +21,7 @@ class DescriptionImageAdapter(private val imageList: MutableList<String>) :
     // Load images to recycler view from list of image URIs passed in
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val currentImage = imageList[position]
-        Glide.with(holder.itemView).load(currentImage).into(holder.itemView.image_descript)
+        Glide.with(holder.itemView).load(currentImage).into(holder.itemView.findViewById<ImageView>(R.id.image_descript))
     }
 
     override fun getItemCount(): Int {

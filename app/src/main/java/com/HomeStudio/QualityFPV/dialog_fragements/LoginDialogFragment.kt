@@ -11,10 +11,12 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import com.HomeStudio.QualityFPV.MainActivity
 import com.HomeStudio.QualityFPV.R
 import com.HomeStudio.QualityFPV.data.SiteSelectorViewModel
-import org.jetbrains.anko.doAsync
+import com.HomeStudio.QualityFPV.util.withIoOrNull
+import kotlinx.coroutines.launch
 import org.jsoup.Connection
 import org.jsoup.Jsoup
 
@@ -66,113 +68,98 @@ class LoginDialogFragment(val prodUrl: String): DialogFragment() {
 
             override fun onPageFinished(view: WebView?, url: String?) {
 
-                var cookies = getCookieMap(url!!)
+                val cookies = getCookieMap(url!!)
 
                 // Depending on the website add product to cart after logging in
                 when(mSiteSelectorViewModel.website.value){
                     "GetFpv" ->
                     {
-                        doAsync {
+                        // Customer successfully logs in
+                        if(url == "https://www.getfpv.com/customer/account/") addToCartThenDismiss {
 
-                            // Customer successfully logs in
-                            if(url == "https://www.getfpv.com/customer/account/"){
+                            // Get cookies from product page
+                            val page = Jsoup.connect(prodUrl)
+                                .method(Connection.Method.GET)
+                                .cookies(cookies)
+                                .execute()
 
-                                // Get cookies from product page
-                                val page = Jsoup.connect(prodUrl)
-                                    .method(Connection.Method.GET)
-                                    .cookies(cookies)
-                                    .execute()
+                            val pageCookies = page.cookies()
 
-                                cookies = page.cookies()
+                            val parsed = page.parse()
 
-                                val parsed = page.parse()
+                            // Form data to be passed for POST request of adding product to cart
+                            val productDataMap: HashMap<String, String> = hashMapOf()
+                            productDataMap["form_key"] = parsed.getElementsByClass("product-essential")[0].getElementsByTag("input")[0].attr("value").toString()
+                            productDataMap["product"] = parsed.getElementsByClass("product-essential")[0].getElementsByTag("input")[1].attr("value").toString()
+                            productDataMap["qty"] = "1"
 
-                                // Form data to be passed for POST request of adding product to cart
-                                val productDataMap: HashMap<String, String> = hashMapOf()
-                                productDataMap["form_key"] = parsed.getElementsByClass("product-essential")[0].getElementsByTag("input")[0].attr("value").toString()
-                                productDataMap["product"] = parsed.getElementsByClass("product-essential")[0].getElementsByTag("input")[1].attr("value").toString()
-                                productDataMap["qty"] = "1"
-
-                                // Add product to cart via post method and form data
-                                Jsoup.connect(parsed.getElementsByClass("product-essential")[0].getElementsByTag("form").attr("action").toString())
-                                    .data(productDataMap)
-                                    .cookies(cookies)
-                                    .method(Connection.Method.POST)
-                                    .followRedirects(true)
-                                    .execute()
-
-                                dismiss()
-                            }
+                            // Add product to cart via post method and form data
+                            Jsoup.connect(parsed.getElementsByClass("product-essential")[0].getElementsByTag("form").attr("action").toString())
+                                .data(productDataMap)
+                                .cookies(pageCookies)
+                                .method(Connection.Method.POST)
+                                .followRedirects(true)
+                                .execute()
                         }
                     }
 
 
                     "Pyro Drone" ->
                     {
-                        doAsync {
+                        // Customer successfully logs in
+                        if(url == "https://pyrodrone.com/account") addToCartThenDismiss {
 
-                            // Customer successfully logs in
-                            if(url == "https://pyrodrone.com/account") {
+                            val page = Jsoup.connect(prodUrl)
+                                .method(Connection.Method.GET)
+                                .cookies(cookies)
+                                .execute()
 
-                                val page = Jsoup.connect(prodUrl)
-                                    .method(Connection.Method.GET)
-                                    .cookies(cookies)
-                                    .execute()
+                            val pageCookies = page.cookies()
 
-                                cookies = page.cookies()
+                            // Form data to be passed for POST request of adding product to cart
+                            val productDataMap: HashMap<String, String> = hashMapOf()
+                            productDataMap["id"] = page.parse().getElementsByTag("option").attr("value").toString()
+                            productDataMap["quantity"] = "1"
 
-                                // Form data to be passed for POST request of adding product to cart
-                                val productDataMap: HashMap<String, String> = hashMapOf()
-                                productDataMap["id"] = page.parse().getElementsByTag("option").attr("value").toString()
-                                productDataMap["quantity"] = "1"
-
-                                // Add product to cart via post method and form data
-                                val add = Jsoup.connect("https://pyrodrone.com/cart/add.js")
-                                    .data(productDataMap)
-                                    .cookies(cookies)
-                                    .method(Connection.Method.POST)
-                                    .followRedirects(true)
-                                    .execute()
-
-                                dismiss()
-                            }
+                            // Add product to cart via post method and form data
+                            Jsoup.connect("https://pyrodrone.com/cart/add.js")
+                                .data(productDataMap)
+                                .cookies(pageCookies)
+                                .method(Connection.Method.POST)
+                                .followRedirects(true)
+                                .execute()
                         }
                     }
 
                     "RaceDayQuads" ->
                     {
-                        doAsync {
+                        // Customer successfully logs in
+                        if(url == "https://www.racedayquads.com/account") addToCartThenDismiss {
 
-                            // Customer successfully logs in
-                            if(url == "https://www.racedayquads.com/account"){
+                            val page = Jsoup.connect(prodUrl)
+                                .method(Connection.Method.GET)
+                                .cookies(cookies)
+                                .execute()
 
-                                val page = Jsoup.connect(prodUrl)
-                                    .method(Connection.Method.GET)
-                                    .cookies(cookies)
-                                    .execute()
+                            val pageCookies = page.cookies()
 
-                                cookies = page.cookies()
+                            val parsed = page.parse()
 
-                                val parsed = page.parse()
-
-                                // Form data to be passed for POST request of adding product to cart
-                                val productDataMap: HashMap<String, String> = hashMapOf()
-                                productDataMap["form_type"] = "product"
-                                productDataMap["utf8"] = "e2 9c 93"
-                                productDataMap["id"] = parsed.getElementsByClass("product-main")[0].getElementsByTag("input")[2].attr("value").toString()
-                                productDataMap["quantity"] = "1"
+                            // Form data to be passed for POST request of adding product to cart
+                            val productDataMap: HashMap<String, String> = hashMapOf()
+                            productDataMap["form_type"] = "product"
+                            productDataMap["utf8"] = "e2 9c 93"
+                            productDataMap["id"] = parsed.getElementsByClass("product-main")[0].getElementsByTag("input")[2].attr("value").toString()
+                            productDataMap["quantity"] = "1"
 
 
-                                // Add product to cart via post method and form data
-                                val add = Jsoup.connect("https://www.racedayquads.com/cart/add.js")
-                                    .data(productDataMap)
-                                    .cookies(cookies)
-                                    .method(Connection.Method.POST)
-                                    .followRedirects(true)
-                                    .execute()
-
-                                dismiss()
-                            }
+                            // Add product to cart via post method and form data
+                            Jsoup.connect("https://www.racedayquads.com/cart/add.js")
+                                .data(productDataMap)
+                                .cookies(pageCookies)
+                                .method(Connection.Method.POST)
+                                .followRedirects(true)
+                                .execute()
                         }
                     }
                 }
@@ -181,6 +168,15 @@ class LoginDialogFragment(val prodUrl: String): DialogFragment() {
         }
 
         return root
+    }
+
+    // Runs the blocking add-to-cart requests off the main thread, then closes the dialog on the main thread
+    // once they succeed. Failures are logged and leave the dialog open, as before.
+    private fun addToCartThenDismiss(addToCart: () -> Unit) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            if (withIoOrNull(addToCart) != null)
+                dismiss()
+        }
     }
 
     // Creates a cookie map given a url from the webview

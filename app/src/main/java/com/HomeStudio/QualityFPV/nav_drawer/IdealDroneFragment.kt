@@ -15,8 +15,6 @@ import com.HomeStudio.QualityFPV.R
 import com.HomeStudio.QualityFPV.adapters.RecyclerViewAdapter
 import com.HomeStudio.QualityFPV.data.product.Product
 import com.HomeStudio.QualityFPV.data.product.ProductViewModel
-import org.jetbrains.anko.doAsync
-import org.jetbrains.anko.uiThread
 
 // Displays the top product from each category and all websites to produce the "ideal" top rated drone
 class IdealDroneFragment: Fragment() {
@@ -90,35 +88,31 @@ class IdealDroneFragment: Fragment() {
             })
 
         // Display top drone components from topItems list using the layout based on device orientation
-        doAsync {
-            uiThread {
-                lateinit var productRecyclerViewAdapter: RecyclerViewAdapter
-                lateinit var productLinearLayoutManager: LinearLayoutManager
+        lateinit var productRecyclerViewAdapter: RecyclerViewAdapter
+        lateinit var productLinearLayoutManager: LinearLayoutManager
 
-                when (resources.configuration.orientation) {
-                    Configuration.ORIENTATION_LANDSCAPE -> {
-                        productRecyclerViewAdapter = RecyclerViewAdapter(true)
-                        productLinearLayoutManager = LinearLayoutManager(
-                            activity,
-                            LinearLayoutManager.HORIZONTAL,
-                            false
-                        )
-                    }
-                    Configuration.ORIENTATION_PORTRAIT -> {
-                        productRecyclerViewAdapter = RecyclerViewAdapter(true)
-                        productLinearLayoutManager = LinearLayoutManager(
-                            activity,
-                            LinearLayoutManager.VERTICAL,
-                            false
-                        )
-                    }
-                }
-
-                productRecyclerViewAdapter.setData(topItems)
-                recyclerView.layoutManager = productLinearLayoutManager
-                recyclerView.adapter = productRecyclerViewAdapter
+        when (resources.configuration.orientation) {
+            Configuration.ORIENTATION_LANDSCAPE -> {
+                productRecyclerViewAdapter = RecyclerViewAdapter(true)
+                productLinearLayoutManager = LinearLayoutManager(
+                    activity,
+                    LinearLayoutManager.HORIZONTAL,
+                    false
+                )
+            }
+            Configuration.ORIENTATION_PORTRAIT -> {
+                productRecyclerViewAdapter = RecyclerViewAdapter(true)
+                productLinearLayoutManager = LinearLayoutManager(
+                    activity,
+                    LinearLayoutManager.VERTICAL,
+                    false
+                )
             }
         }
+
+        productRecyclerViewAdapter.setData(topItems)
+        recyclerView.layoutManager = productLinearLayoutManager
+        recyclerView.adapter = productRecyclerViewAdapter
 
         return root
     }

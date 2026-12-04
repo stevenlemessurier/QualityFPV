@@ -10,6 +10,9 @@ import android.view.Menu
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.AutoCompleteTextView
+import android.widget.ImageView
+import android.widget.TextView
 import android.widget.Filter
 import androidx.appcompat.app.ActionBarDrawerToggle
 import com.google.android.material.navigation.NavigationView
@@ -27,8 +30,6 @@ import com.HomeStudio.QualityFPV.data.SiteSelectorViewModel
 import com.HomeStudio.QualityFPV.data.product.Product
 import com.HomeStudio.QualityFPV.data.product.ProductViewModel
 import com.HomeStudio.QualityFPV.nested_fragments.ProductFragment
-import kotlinx.android.synthetic.main.content_main.*
-import kotlinx.android.synthetic.main.nav_header_main.view.*
 
 
 class MainActivity : AppCompatActivity(), FragmentManager.OnBackStackChangedListener {
@@ -75,7 +76,7 @@ class MainActivity : AppCompatActivity(), FragmentManager.OnBackStackChangedList
 
         // Set list of websites for data to be pulled from in the app
         val siteList = listOf("Pyro Drone", "GetFpv", "RaceDayQuads")
-        navView.getHeaderView(0).autoCompleteTextView.apply {
+        navView.getHeaderView(0).findViewById<AutoCompleteTextView>(R.id.autoCompleteTextView).apply {
             setAdapter(MyAdapter(applicationContext, siteList))
             setText("Pyro Drone", false)
         }
@@ -83,40 +84,40 @@ class MainActivity : AppCompatActivity(), FragmentManager.OnBackStackChangedList
         // Set website badge and background in drawer header depending on site selected
         when(mSiteSelectorViewModel.website.value){
             "Pyro Drone" -> {
-                navView.getHeaderView(0).imageView.setImageResource(R.drawable.pyrodrone)
-                navView.getHeaderView(0).headerBackground.setBackgroundResource(R.drawable.background_nav_bar_pyro)
+                navView.getHeaderView(0).findViewById<ImageView>(R.id.imageView).setImageResource(R.drawable.pyrodrone)
+                navView.getHeaderView(0).findViewById<View>(R.id.headerBackground).setBackgroundResource(R.drawable.background_nav_bar_pyro)
                 mSiteSelectorViewModel.setWebsite("Pyro Drone")
             }
             "GetFpv" -> {
-                navView.getHeaderView(0).imageView.setImageResource(R.drawable.getfpv_logo_original)
-                navView.getHeaderView(0).headerBackground.setBackgroundResource(R.drawable.background_nav_bar_getfpv)
+                navView.getHeaderView(0).findViewById<ImageView>(R.id.imageView).setImageResource(R.drawable.getfpv_logo_original)
+                navView.getHeaderView(0).findViewById<View>(R.id.headerBackground).setBackgroundResource(R.drawable.background_nav_bar_getfpv)
                 mSiteSelectorViewModel.setWebsite("GetFpv")
             }
             "RaceDayQuads" -> {
-                navView.getHeaderView(0).imageView.setImageResource(R.drawable.racedayquads_logo)
-                navView.getHeaderView(0).headerBackground.setBackgroundResource(R.drawable.background_nav_bar_rdq)
+                navView.getHeaderView(0).findViewById<ImageView>(R.id.imageView).setImageResource(R.drawable.racedayquads_logo)
+                navView.getHeaderView(0).findViewById<View>(R.id.headerBackground).setBackgroundResource(R.drawable.background_nav_bar_rdq)
                 mSiteSelectorViewModel.setWebsite("RaceDayQuads")
             }
         }
 
         // Set website badge and background in drawer header depending on site selected
-        navView.getHeaderView(0).autoCompleteTextView.onItemClickListener =
+        navView.getHeaderView(0).findViewById<AutoCompleteTextView>(R.id.autoCompleteTextView).onItemClickListener =
             AdapterView.OnItemClickListener { _, _, position, _ ->
                 currentSite = siteList[position]
                 when (currentSite) {
                     "Pyro Drone" -> {
-                        navView.getHeaderView(0).imageView.setImageResource(R.drawable.pyrodrone)
-                        navView.getHeaderView(0).headerBackground.setBackgroundResource(R.drawable.background_nav_bar_pyro)
+                        navView.getHeaderView(0).findViewById<ImageView>(R.id.imageView).setImageResource(R.drawable.pyrodrone)
+                        navView.getHeaderView(0).findViewById<View>(R.id.headerBackground).setBackgroundResource(R.drawable.background_nav_bar_pyro)
                         mSiteSelectorViewModel.setWebsite("Pyro Drone")
                     }
                     "GetFpv" -> {
-                        navView.getHeaderView(0).imageView.setImageResource(R.drawable.getfpv_logo_original)
-                        navView.getHeaderView(0).headerBackground.setBackgroundResource(R.drawable.background_nav_bar_getfpv)
+                        navView.getHeaderView(0).findViewById<ImageView>(R.id.imageView).setImageResource(R.drawable.getfpv_logo_original)
+                        navView.getHeaderView(0).findViewById<View>(R.id.headerBackground).setBackgroundResource(R.drawable.background_nav_bar_getfpv)
                         mSiteSelectorViewModel.setWebsite("GetFpv")
                     }
                     "RaceDayQuads" -> {
-                        navView.getHeaderView(0).imageView.setImageResource(R.drawable.racedayquads_logo)
-                        navView.getHeaderView(0).headerBackground.setBackgroundResource(R.drawable.background_nav_bar_rdq)
+                        navView.getHeaderView(0).findViewById<ImageView>(R.id.imageView).setImageResource(R.drawable.racedayquads_logo)
+                        navView.getHeaderView(0).findViewById<View>(R.id.headerBackground).setBackgroundResource(R.drawable.background_nav_bar_rdq)
                         mSiteSelectorViewModel.setWebsite("RaceDayQuads")
                     }
                 }
@@ -126,7 +127,7 @@ class MainActivity : AppCompatActivity(), FragmentManager.OnBackStackChangedList
         setSupportActionBar(toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
-        mDrawerToggle = ActionBarDrawerToggle(this, drawerLayout, toolbar, R.string.nav_app_bar_open_drawer_description, R.string.navigation_drawer_close)
+        mDrawerToggle = ActionBarDrawerToggle(this, drawerLayout, toolbar, androidx.navigation.ui.R.string.nav_app_bar_open_drawer_description, R.string.navigation_drawer_close)
         drawerLayout.addDrawerListener(mDrawerToggle)
         mDrawerToggle.syncState()
 
@@ -215,10 +216,10 @@ class MainActivity : AppCompatActivity(), FragmentManager.OnBackStackChangedList
     // Toggles visibility of progress bar when loading various fragments
     fun toggleProgressBar(makeVisible: Boolean){
         if(makeVisible) {
-            progress_card.visibility = View.VISIBLE
+            findViewById<View>(R.id.progress_card).visibility = View.VISIBLE
         }
         else {
-            progress_card.visibility = View.GONE
+            findViewById<View>(R.id.progress_card).visibility = View.GONE
         }
     }
 
@@ -226,7 +227,7 @@ class MainActivity : AppCompatActivity(), FragmentManager.OnBackStackChangedList
     // Sets text of progress dialog
     fun setProgressText(text: String){
         runOnUiThread {
-            progress_text.text = text
+            findViewById<TextView>(R.id.progress_text).text = text
         }
     }
 
